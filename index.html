@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agenda Anual</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --surface2: #f0ede6;
+    --border: rgba(0,0,0,0.08);
+    --border2: rgba(0,0,0,0.14);
+    --text: #1a1814;
+    --text2: #6b6760;
+    --text3: #a09d99;
+    --accent: #4F46E5;
+    --accent-light: #ede9fe;
+    --red: #dc2626;
+    --green: #16a34a;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+  [data-theme="dark"] {
+    --bg: #111110;
+    --surface: #1a1916;
+    --surface2: #222120;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0ede6;
+    --text2: #a09d99;
+    --text3: #6b6760;
+    --accent-light: #1e1b4b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: 'DM Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ── Layout ── */
+  .app { display: flex; height: 100vh; overflow: hidden; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 260px;
+    min-width: 200px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sidebar-top {
+    padding: 20px 16px 14px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .app-name {
+    font-family: 'Lora', serif;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    margin-bottom: 14px;
+  }
+  .year-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .year-label {
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.5px;
+  }
+  .nav-group { display: flex; gap: 4px; align-items: center; }
+  .nav-btn {
+    width: 28px; height: 28px;
+    border-radius: 7px;
+    border: 1px solid var(--border2);
+    background: none;
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+  }
+  .nav-btn:hover { background: var(--surface2); color: var(--text); }
+  .theme-btn {
+    width: 28px; height: 28px;
+    border-radius: 7px;
+    border: 1px solid var(--border2);
+    background: none;
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    margin-left: 4px;
+  }
+  .theme-btn:hover { background: var(--surface2); }
+
+  .mini-months { flex: 1; overflow-y: auto; padding: 8px 0 16px; }
+  .mini-months::-webkit-scrollbar { width: 4px; }
+  .mini-months::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .mini-month { padding: 8px 16px 12px; }
+  .mm-name {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 5px;
+    cursor: pointer;
+  }
+  .mm-name:hover, .mm-name.cur { color: var(--accent); }
+  .mm-dow-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    margin-bottom: 2px;
+  }
+  .mm-dow { font-size: 9px; text-align: center; color: var(--text3); }
+  .mm-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
+  .mm-cell {
+    font-size: 10px;
+    text-align: center;
+    padding: 2px 1px;
+    border-radius: 4px;
+    color: var(--text2);
+    cursor: pointer;
+    line-height: 1.5;
+    position: relative;
+  }
+  .mm-cell:hover { background: var(--surface2); color: var(--text); }
+  .mm-cell.today-mm { background: var(--accent-light); color: var(--accent); font-weight: 500; }
+  .mm-cell.sel-mm { background: var(--accent); color: #fff !important; }
+  .mm-cell.other-mm { opacity: 0.3; pointer-events: none; }
+  .mm-cell.sun-mm { color: var(--red); }
+  .mm-cell.has-data::after {
+    content: '';
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: var(--accent);
+    position: absolute;
+    bottom: 1px; left: 50%; transform: translateX(-50%);
+    opacity: 0.7;
+  }
+
+  /* ── Main calendar ── */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+  .cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .cal-title {
+    font-family: 'Lora', serif;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+  }
+  .cal-actions { display: flex; gap: 8px; }
+  .btn-today {
+    font-size: 12px;
+    padding: 5px 14px;
+    border: 1px solid var(--border2);
+    border-radius: 7px;
+    cursor: pointer;
+    background: none;
+    color: var(--text2);
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .btn-today:hover { background: var(--surface2); color: var(--text); }
+
+  .dow-bar {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    padding: 0 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .dow-lbl {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    padding: 7px 0;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .days-wrap { flex: 1; overflow-y: auto; padding: 12px 16px; }
+  .days-wrap::-webkit-scrollbar { width: 4px; }
+  .days-wrap::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  .days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    grid-auto-rows: minmax(80px, 1fr);
+    gap: 6px;
+  }
+  .day-cell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 7px 9px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.15s, background 0.15s;
+    overflow: hidden;
+    min-height: 72px;
+  }
+  .day-cell:hover { border-color: var(--border2); }
+  .day-cell.other-mo { opacity: 0.3; }
+  .day-cell.today-cell { border-color: var(--accent); border-width: 1.5px; }
+  .day-cell.sel-cell { background: var(--accent-light); border-color: var(--accent); }
+  .day-num {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    margin-bottom: 4px;
+    flex-shrink: 0;
+  }
+  .day-num.sun-num { color: var(--red); }
+  .day-num.today-n {
+    background: var(--accent);
+    color: #fff;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+  }
+  .day-preview {
+    font-size: 11px;
+    color: var(--text2);
+    line-height: 1.35;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    flex: 1;
+  }
+  .day-tags { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 3px; }
+  .task-badge {
+    font-size: 9px;
+    background: var(--surface2);
+    color: var(--text2);
+    border-radius: 3px;
+    padding: 1px 5px;
+    border: 1px solid var(--border);
+  }
+  .mood-badge { font-size: 11px; }
+
+  /* ── Side panel ── */
+  .panel {
+    width: 300px;
+    min-width: 240px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--text3);
+    padding: 24px;
+    text-align: center;
+  }
+  .panel-empty svg { opacity: 0.3; }
+  .panel-detail { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .panel-hd {
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .panel-date {
+    font-family: 'Lora', serif;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    margin-bottom: 2px;
+  }
+  .panel-dow { font-size: 12px; color: var(--text2); }
+  .panel-body { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 16px; }
+  .panel-body::-webkit-scrollbar { width: 4px; }
+  .panel-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  .sec-lbl {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .note-area {
+    width: 100%;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-size: 13px;
+    font-family: 'DM Sans', inherit;
+    color: var(--text);
+    background: var(--surface2);
+    resize: none;
+    line-height: 1.65;
+    min-height: 110px;
+    transition: border-color 0.15s;
+  }
+  .note-area:focus { outline: none; border-color: var(--accent); }
+  .note-area::placeholder { color: var(--text3); }
+
+  .tasks-list { display: flex; flex-direction: column; gap: 3px; }
+  .task-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+  .chk {
+    width: 16px; height: 16px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border2);
+    appearance: none;
+    cursor: pointer;
+    background: var(--surface);
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .chk:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 10 8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 4l3 3 5-6' stroke='white' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-size: 10px;
+    background-repeat: no-repeat;
+    background-position: center;
+  }
+  .task-txt {
+    flex: 1;
+    border: none;
+    background: none;
+    font-size: 13px;
+    color: var(--text);
+    font-family: inherit;
+    padding: 0;
+    min-width: 0;
+  }
+  .task-txt:focus { outline: none; }
+  .task-txt.done { text-decoration: line-through; color: var(--text3); }
+  .task-del {
+    background: none; border: none;
+    cursor: pointer; color: var(--text3);
+    font-size: 15px; padding: 0 2px;
+    line-height: 1; opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .task-row:hover .task-del { opacity: 1; }
+  .task-del:hover { color: var(--red); }
+  .add-task {
+    font-size: 12px;
+    color: var(--text2);
+    background: none;
+    border: 1px dashed var(--border2);
+    border-radius: var(--radius);
+    padding: 6px 12px;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    font-family: inherit;
+    margin-top: 4px;
+    transition: all 0.15s;
+  }
+  .add-task:hover { border-style: solid; background: var(--surface2); }
+
+  .mood-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mood-btn {
+    font-size: 20px;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    line-height: 1;
+  }
+  .mood-btn:hover { border-color: var(--border2); transform: scale(1.1); }
+  .mood-btn.active { border-color: var(--accent); background: var(--accent-light); }
+
+  .save-row {
+    flex-shrink: 0;
+    padding: 8px 16px 12px;
+    font-size: 11px;
+    color: var(--text3);
+    text-align: right;
+    min-height: 28px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .sidebar { width: 200px; }
+    .panel { width: 260px; }
+  }
+  @media (max-width: 650px) {
+    .sidebar { display: none; }
+    .panel { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-top">
+      <div class="app-name">Mi Agenda</div>
+      <div class="year-row">
+        <span class="year-label" id="yearLabel">2026</span>
+        <div class="nav-group">
+          <button class="nav-btn" id="prevYear" title="Año anterior">&#8249;</button>
+          <button class="nav-btn" id="nextYear" title="Año siguiente">&#8250;</button>
+          <button class="theme-btn" id="themeBtn" title="Cambiar tema">&#9790;</button>
+        </div>
+      </div>
+    </div>
+    <div class="mini-months" id="miniMonths"></div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="cal-header">
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="nav-btn" id="prevMonth">&#8249;</button>
+        <span class="cal-title" id="calTitle"></span>
+        <button class="nav-btn" id="nextMonth">&#8250;</button>
+      </div>
+      <div class="cal-actions">
+        <button class="btn-today" id="goToday">Hoy</button>
+      </div>
+    </div>
+    <div class="dow-bar" id="dowBar"></div>
+    <div class="days-wrap">
+      <div class="days-grid" id="daysGrid"></div>
+    </div>
+  </div>
+
+  <!-- Panel -->
+  <div class="panel" id="panel">
+    <div class="panel-empty" id="panelEmpty">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+      </svg>
+      <span style="font-size:13px;color:var(--text2)">Selecciona un día para editar tu agenda</span>
+    </div>
+    <div class="panel-detail" id="panelDetail" style="display:none">
+      <div class="panel-hd">
+        <div class="panel-date" id="panelDate"></div>
+        <div class="panel-dow" id="panelDow"></div>
+      </div>
+      <div class="panel-body">
+        <div>
+          <div class="sec-lbl">Notas del día</div>
+          <textarea class="note-area" id="noteArea" placeholder="¿Qué tienes planeado para hoy?" rows="5"></textarea>
+        </div>
+        <div>
+          <div class="sec-lbl">Tareas</div>
+          <div class="tasks-list" id="tasksList"></div>
+          <button class="add-task" id="addTask">+ Añadir tarea</button>
+        </div>
+        <div>
+          <div class="sec-lbl">Estado de ánimo</div>
+          <div class="mood-row">
+            <button class="mood-btn" data-mood="great" title="Excelente">😄</button>
+            <button class="mood-btn" data-mood="good" title="Bien">🙂</button>
+            <button class="mood-btn" data-mood="neutral" title="Regular">😐</button>
+            <button class="mood-btn" data-mood="bad" title="Mal">😟</button>
+            <button class="mood-btn" data-mood="terrible" title="Terrible">😣</button>
+          </div>
+        </div>
+      </div>
+      <div class="save-row" id="saveRow"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const DAYS_FULL = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const DAYS_SHORT = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const MOOD_EMOJI = { great:'😄', good:'🙂', neutral:'😐', bad:'😟', terrible:'😣' };
+
+const today = new Date();
+let curYear = today.getFullYear();
+let curMonth = today.getMonth();
+let selectedKey = null;
+let saveTimer = null;
+const cache = {};
+
+function dayKey(y, m, d) {
+  return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+
+function loadEntry(key) {
+  if (cache[key]) return cache[key];
+  try {
+    const raw = localStorage.getItem('agenda:' + key);
+    cache[key] = raw ? JSON.parse(raw) : { notes: '', tasks: [], mood: '' };
+  } catch {
+    cache[key] = { notes: '', tasks: [], mood: '' };
+  }
+  return cache[key];
+}
+
+function saveEntry(key) {
+  if (!cache[key]) return;
+  try {
+    localStorage.setItem('agenda:' + key, JSON.stringify(cache[key]));
+  } catch {}
+}
+
+function hasData(key) {
+  const e = loadEntry(key);
+  return !!(e.notes || (e.tasks && e.tasks.length) || e.mood);
+}
+
+function scheduleSave(key) {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    saveEntry(key);
+    const sr = document.getElementById('saveRow');
+    if (sr) { sr.textContent = 'Guardado ✓'; setTimeout(() => { if(sr) sr.textContent = ''; }, 1500); }
+    renderDaysGrid();
+    renderMiniMonths();
+  }, 500);
+}
+
+/* ── Theme ── */
+let dark = localStorage.getItem('agenda-theme') === 'dark';
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : '');
+  const btn = document.getElementById('themeBtn');
+  if (btn) btn.textContent = dark ? '☀' : '☽';
+  localStorage.setItem('agenda-theme', dark ? 'dark' : 'light');
+}
+applyTheme();
+document.getElementById('themeBtn').addEventListener('click', () => { dark = !dark; applyTheme(); });
+
+/* ── DOW bar ── */
+function renderDow() {
+  document.getElementById('dowBar').innerHTML = DAYS_SHORT.map(d =>
+    `<div class="dow-lbl">${d}</div>`).join('');
+}
+
+/* ── Mini months sidebar ── */
+function renderMiniMonths() {
+  const container = document.getElementById('miniMonths');
+  let html = '';
+  for (let m = 0; m < 12; m++) {
+    const isCurMonth = m === curMonth;
+    const first = new Date(curYear, m, 1).getDay();
+    const last = new Date(curYear, m+1, 0).getDate();
+    html += `<div class="mini-month">
+      <div class="mm-name ${isCurMonth?'cur':''}" data-goto="${m}">${MONTHS[m]}</div>
+      <div class="mm-dow-row">${DAYS_SHORT.map(d=>`<div class="mm-dow">${d[0]}</div>`).join('')}</div>
+      <div class="mm-grid">`;
+    for (let i = 0; i < first; i++) html += `<div class="mm-cell other-mm"></div>`;
+    for (let d = 1; d <= last; d++) {
+      const k = dayKey(curYear, m, d);
+      const isT = d===today.getDate() && m===today.getMonth() && curYear===today.getFullYear();
+      const isSel = k === selectedKey;
+      const isSun = new Date(curYear, m, d).getDay() === 0;
+      const hasDat = hasData(k);
+      html += `<div class="mm-cell ${isSun?'sun-mm':''} ${isT?'today-mm':''} ${isSel?'sel-mm':''} ${hasDat&&!isSel?'has-data':''}"
+        data-y="${curYear}" data-m="${m}" data-d="${d}">${d}</div>`;
+    }
+    html += '</div></div>';
+  }
+  container.innerHTML = html;
+
+  container.querySelectorAll('.mm-name[data-goto]').forEach(el => {
+    el.addEventListener('click', () => { curMonth = +el.dataset.goto; renderAll(); });
+  });
+  container.querySelectorAll('.mm-cell[data-d]').forEach(el => {
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      curMonth = +el.dataset.m;
+      selectDay(+el.dataset.y, +el.dataset.m, +el.dataset.d);
+    });
+  });
+}
+
+/* ── Main grid ── */
+function renderDaysGrid() {
+  document.getElementById('calTitle').textContent = `${MONTHS[curMonth]} ${curYear}`;
+  document.getElementById('yearLabel').textContent = curYear;
+
+  const first = new Date(curYear, curMonth, 1).getDay();
+  const last  = new Date(curYear, curMonth+1, 0).getDate();
+  const prevLast = new Date(curYear, curMonth, 0).getDate();
+  let cells = [];
+
+  for (let i = first-1; i >= 0; i--)
+    cells.push({ d: prevLast-i, mo: curMonth-1, other: true });
+  for (let d = 1; d <= last; d++)
+    cells.push({ d, mo: curMonth, other: false });
+  while (cells.length < 42)
+    cells.push({ d: cells.length - last - first + 1, mo: curMonth+1, other: true });
+
+  const grid = document.getElementById('daysGrid');
+  grid.innerHTML = cells.map(({ d, mo, other }) => {
+    const m = ((mo % 12) + 12) % 12;
+    const y = mo < 0 ? curYear-1 : mo > 11 ? curYear+1 : curYear;
+    const k = dayKey(y, m, d);
+    const isT = !other && d===today.getDate() && curMonth===today.getMonth() && curYear===today.getFullYear();
+    const isSel = k === selectedKey;
+    const isSun = new Date(y, m, d).getDay() === 0;
+    const entry = loadEntry(k);
+    const hasDat = !!(entry.notes || (entry.tasks && entry.tasks.length) || entry.mood);
+    const preview = entry.notes ? entry.notes.substring(0, 55) + (entry.notes.length > 55 ? '…' : '') : '';
+    const doneTasks = entry.tasks ? entry.tasks.filter(t=>t.done).length : 0;
+    const totalTasks = entry.tasks ? entry.tasks.length : 0;
+
+    const numHtml = isT
+      ? `<div class="day-num today-n ${isSun?'sun-num':''}">${d}</div>`
+      : `<div class="day-num ${isSun?'sun-num':''}">${d}</div>`;
+
+    let tagsHtml = '';
+    if (hasDat && !other) {
+      tagsHtml = '<div class="day-tags">';
+      if (totalTasks) tagsHtml += `<span class="task-badge">${doneTasks}/${totalTasks} ✓</span>`;
+      if (entry.mood) tagsHtml += `<span class="mood-badge">${MOOD_EMOJI[entry.mood]||''}</span>`;
+      tagsHtml += '</div>';
+    }
+
+    return `<div class="day-cell ${other?'other-mo':''} ${isT?'today-cell':''} ${isSel?'sel-cell':''}"
+      data-k="${k}" data-y="${y}" data-m="${m}" data-d="${d}">
+      ${numHtml}
+      ${preview ? `<div class="day-preview">${preview}</div>` : ''}
+      ${tagsHtml}
+    </div>`;
+  }).join('');
+
+  grid.querySelectorAll('.day-cell').forEach(el => {
+    el.addEventListener('click', () =>
+      selectDay(+el.dataset.y, +el.dataset.m, +el.dataset.d));
+  });
+}
+
+/* ── Day panel ── */
+function selectDay(y, m, d) {
+  curYear = y; curMonth = m;
+  selectedKey = dayKey(y, m, d);
+  const entry = loadEntry(selectedKey);
+
+  document.getElementById('panelEmpty').style.display = 'none';
+  document.getElementById('panelDetail').style.display = 'flex';
+
+  const date = new Date(y, m, d);
+  document.getElementById('panelDate').textContent = `${d} de ${MONTHS[m]} ${y}`;
+  document.getElementById('panelDow').textContent = DAYS_FULL[date.getDay()];
+  document.getElementById('noteArea').value = entry.notes || '';
+  document.getElementById('saveRow').textContent = '';
+
+  renderTasks();
+  renderMoods();
+  renderDaysGrid();
+  renderMiniMonths();
+}
+
+function renderTasks() {
+  if (!selectedKey) return;
+  const tasks = (cache[selectedKey] || loadEntry(selectedKey)).tasks || [];
+  const list = document.getElementById('tasksList');
+  list.innerHTML = tasks.map((t, i) => `
+    <div class="task-row">
+      <input type="checkbox" class="chk" ${t.done?'checked':''} data-i="${i}">
+      <input type="text" class="task-txt ${t.done?'done':''}" value="${t.text.replace(/"/g,'&quot;')}" data-i="${i}" placeholder="Nueva tarea...">
+      <button class="task-del" data-i="${i}" title="Eliminar">×</button>
+    </div>`).join('');
+
+  list.querySelectorAll('.chk').forEach(el => {
+    el.addEventListener('change', () => {
+      cache[selectedKey].tasks[+el.dataset.i].done = el.checked;
+      renderTasks(); scheduleSave(selectedKey);
+    });
+  });
+  list.querySelectorAll('.task-txt').forEach(el => {
+    el.addEventListener('input', () => {
+      cache[selectedKey].tasks[+el.dataset.i].text = el.value;
+      scheduleSave(selectedKey);
+    });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); addTask(); }
+    });
+  });
+  list.querySelectorAll('.task-del').forEach(el => {
+    el.addEventListener('click', () => {
+      cache[selectedKey].tasks.splice(+el.dataset.i, 1);
+      renderTasks(); scheduleSave(selectedKey);
+    });
+  });
+}
+
+function addTask() {
+  if (!selectedKey) return;
+  const entry = loadEntry(selectedKey);
+  entry.tasks.push({ text: '', done: false });
+  renderTasks();
+  const inputs = document.querySelectorAll('.task-txt');
+  if (inputs.length) inputs[inputs.length-1].focus();
+}
+
+function renderMoods() {
+  if (!selectedKey) return;
+  const mood = (cache[selectedKey] || {}).mood || '';
+  document.querySelectorAll('.mood-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.mood === mood));
+}
+
+/* ── Events ── */
+document.getElementById('noteArea').addEventListener('input', e => {
+  if (!selectedKey) return;
+  loadEntry(selectedKey).notes = e.target.value;
+  scheduleSave(selectedKey);
+});
+
+document.getElementById('addTask').addEventListener('click', addTask);
+
+document.querySelectorAll('.mood-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    if (!selectedKey) return;
+    const entry = loadEntry(selectedKey);
+    entry.mood = entry.mood === b.dataset.mood ? '' : b.dataset.mood;
+    renderMoods(); scheduleSave(selectedKey);
+  });
+});
+
+document.getElementById('prevYear').addEventListener('click', () => { curYear--; renderAll(); });
+document.getElementById('nextYear').addEventListener('click', () => { curYear++; renderAll(); });
+document.getElementById('prevMonth').addEventListener('click', () => {
+  if (curMonth === 0) { curMonth = 11; curYear--; } else curMonth--;
+  renderAll();
+});
+document.getElementById('nextMonth').addEventListener('click', () => {
+  if (curMonth === 11) { curMonth = 0; curYear++; } else curMonth++;
+  renderAll();
+});
+document.getElementById('goToday').addEventListener('click', () => {
+  curYear = today.getFullYear(); curMonth = today.getMonth();
+  selectDay(curYear, curMonth, today.getDate());
+});
+
+function renderAll() {
+  renderDaysGrid();
+  renderMiniMonths();
+}
+
+/* ── Init ── */
+renderDow();
+renderAll();
+selectDay(curYear, curMonth, today.getDate());
+</script>
+</body>
+</html>
